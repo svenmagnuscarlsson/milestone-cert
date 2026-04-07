@@ -1,1 +1,608 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Milestone Certificate Wizard</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #080d19;
+  --card: #0d1424;
+  --border: #1a2540;
+  --accent: #3b82f6;
+  --text1: #e8ecf4;
+  --text2: #8b9cc0;
+  --input-bg: #0a1020;
+}
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+body { background: var(--bg); color: var(--text1); font-family: 'DM Sans', 'Segoe UI', system-ui, sans-serif; min-height: 100vh; }
+input, select, button { font-family: inherit; }
+input, select {
+  width: 100%; padding: 10px 14px; background: var(--input-bg); border: 1px solid var(--border);
+  border-radius: 8px; color: var(--text1); font-size: 14px; outline: none; transition: border-color .2s;
+}
+input:focus, select:focus { border-color: var(--accent); }
+select {
+  appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg width='10' height='6' viewBox='0 0 10 6' fill='none' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M1 1l4 4 4-4' stroke='%238b9cc0' stroke-width='1.5' stroke-linecap='round'/%3E%3C/svg%3E");
+  background-repeat: no-repeat; background-position: right 14px center;
+}
+button { cursor: pointer; transition: all .2s; }
+button:hover { opacity: 0.9; transform: translateY(-1px); }
+button:active { transform: translateY(0); }
+button:disabled { opacity: 0.4; cursor: default; transform: none; }
+
+.header { border-bottom: 1px solid var(--border); padding: 16px 24px; display: flex; align-items: center; gap: 14; background: #0a1020; }
+.header-icon { width: 36px; height: 36px; border-radius: 10px; background: linear-gradient(135deg, #3b82f6, #8b5cf6); display: flex; align-items: center; justify-content: center; font-size: 18px; }
+.header-title { font-size: 15px; font-weight: 700; letter-spacing: -0.3px; }
+.header-sub { font-size: 11px; color: var(--text2); margin-top: 1px; }
+
+.progress { padding: 20px 24px 0; max-width: 720px; margin: 0 auto; display: flex; gap: 4px; }
+.progress-item { flex: 1; }
+.progress-bar { height: 3px; border-radius: 2px; background: var(--border); transition: background .4s; }
+.progress-bar.active { background: var(--accent); }
+.progress-label { font-size: 10px; color: #4a5568; margin-top: 6px; font-weight: 600; letter-spacing: 0.5px; text-transform: uppercase; transition: color .4s; }
+.progress-label.active { color: var(--accent); }
+
+.content { max-width: 720px; margin: 0 auto; padding: 24px 24px 100px; animation: fadeUp .4s ease-out; }
+.step { display: none; }
+.step.active { display: block; }
+
+.footer { position: fixed; bottom: 0; left: 0; right: 0; background: #0a1020ee; backdrop-filter: blur(12px); border-top: 1px solid var(--border); padding: 14px 24px; }
+.footer-inner { max-width: 720px; margin: 0 auto; display: flex; justify-content: space-between; }
+.btn-primary {
+  background: linear-gradient(135deg, var(--accent), #2563eb); color: #fff; border: none;
+  border-radius: 10px; padding: 12px 28px; font-size: 14px; font-weight: 600;
+  display: flex; align-items: center; gap: 8; box-shadow: 0 4px 20px #3b82f640;
+}
+.btn-secondary {
+  background: #ffffff08; color: var(--text2); border: 1px solid var(--border);
+  border-radius: 10px; padding: 12px 28px; font-size: 14px; font-weight: 500;
+  display: flex; align-items: center; gap: 8;
+}
+.btn-download {
+  background: linear-gradient(135deg, var(--accent), #2563eb); color: #fff; border: none;
+  border-radius: 10px; padding: 16px; font-size: 15px; font-weight: 600; width: 100%;
+  display: flex; align-items: center; justify-content: center; gap: 8; box-shadow: 0 4px 20px #3b82f640;
+  margin-bottom: 24px;
+}
+
+.card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 18px; margin-bottom: 16px; }
+.label { font-size: 11px; color: var(--text2); font-weight: 600; display: block; margin-bottom: 6px; text-transform: uppercase; letter-spacing: 0.3px; }
+.label-big { font-size: 12px; letter-spacing: 0.5px; margin-bottom: 8px; }
+.optional { font-weight: 400; opacity: 0.6; text-transform: none; }
+.tooltip { display: inline-flex; align-items: center; margin-left: 6px; cursor: help; width: 16px; height: 16px; border-radius: 50%; background: #ffffff0d; border: 1px solid #ffffff15; font-size: 10px; color: var(--text2); font-weight: 700; justify-content: center; vertical-align: middle; }
+.grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+
+.server-type-btn {
+  background: var(--card); border: 1.5px solid var(--border); border-radius: 12px; padding: 16px 18px;
+  cursor: pointer; display: flex; align-items: center; gap: 14; text-align: left; color: var(--text1); width: 100%; transition: all .2s;
+}
+.server-type-btn.selected { background: #3b82f60d; border-color: var(--accent); }
+.server-type-btn:hover { opacity: 0.9; }
+.st-icon { font-size: 24px; flex-shrink: 0; }
+.st-label { font-weight: 600; font-size: 14px; }
+.st-desc { font-size: 12px; color: var(--text2); margin-top: 2px; }
+.st-check {
+  width: 22px; height: 22px; border-radius: 6px; border: 2px solid #2a3654; background: transparent;
+  display: flex; align-items: center; justify-content: center; flex-shrink: 0; transition: all .2s;
+}
+.server-type-btn.selected .st-check { border-color: var(--accent); background: var(--accent); }
+
+.guide-step { border-radius: 12px; padding: 20px; margin-bottom: 14px; }
+.guide-step .gs-header { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; }
+.guide-step .gs-num { width: 30px; height: 30px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 14px; font-weight: 700; flex-shrink: 0; }
+.guide-step .gs-title { margin: 0; color: var(--text1); font-size: 15px; font-weight: 600; }
+.guide-step .gs-body { color: #9ba8c0; font-size: 13.5px; line-height: 1.7; padding-left: 42px; }
+
+.gs-blue { background: #0e1f3d; border: 1px solid #1a3a6b; }
+.gs-blue .gs-num { background: #1e3a5f; color: #3b82f6; }
+.gs-green { background: #0b1f17; border: 1px solid #14532d; }
+.gs-green .gs-num { background: #14532d; color: #22c55e; }
+.gs-amber { background: #1a1708; border: 1px solid #854d0e33; }
+.gs-amber .gs-num { background: #422006; color: #f59e0b; }
+.gs-purple { background: #1a0b2e; border: 1px solid #581c8733; }
+.gs-purple .gs-num { background: #2e1065; color: #a855f7; }
+
+.code-block { background: #0c1221; border-radius: 10px; overflow: hidden; margin-bottom: 16px; border: 1px solid #1e2d4a; }
+.code-header { display: flex; justify-content: space-between; align-items: center; padding: 10px 16px; background: #111b2e; border-bottom: 1px solid #1e2d4a; }
+.code-title { color: var(--text2); font-size: 12px; font-weight: 600; letter-spacing: 0.5px; }
+.code-copy { background: #ffffff08; border: 1px solid #1e2d4a; border-radius: 6px; padding: 4px 10px; color: var(--text2); cursor: pointer; font-size: 12px; display: flex; align-items: center; gap: 5; }
+.code-copy.copied { background: #22c55e22; color: #22c55e; }
+.code-pre { padding: 16px; margin: 0; color: #c5d0e6; font-size: 12.5px; line-height: 1.7; overflow-x: auto; font-family: 'JetBrains Mono', 'SF Mono', Consolas, monospace; white-space: pre-wrap; word-break: break-all; }
+
+.warning-box { margin-top: 8px; padding: 8px 12px; background: #422006; border-radius: 6px; font-size: 12px; color: #fbbf24; }
+.success-box { margin-top: 8px; padding: 8px 12px; background: #052e16; border-radius: 6px; font-size: 12px; color: #4ade80; }
+.info-box { background: #1a150833; border: 1px solid #854d0e33; border-radius: 12px; padding: 16px; }
+.file-box { background: #0e1f3d; border: 1px solid #1a3a6b; border-radius: 12px; padding: 16px; margin-bottom: 24px; display: flex; gap: 12px; align-items: flex-start; font-size: 13px; color: #93b4e0; line-height: 1.6; }
+.server-badge { font-size: 13px; font-weight: 700; color: #a78bfa; margin-bottom: 12px; padding: 6px 12px; background: #2e106520; border-radius: 8px; display: inline-block; }
+.section-title { font-size: 16px; font-weight: 700; margin-bottom: 16px; }
+.remove-btn { background: #ef444420; border: none; border-radius: 6px; padding: 4px 10px; color: #ef4444; font-size: 11px; font-weight: 600; cursor: pointer; }
+.add-btn { width: 100%; justify-content: center; padding: 12px; border-style: dashed; background: #ffffff08; color: var(--text2); border: 1px dashed var(--border); border-radius: 10px; font-size: 14px; font-weight: 500; cursor: pointer; }
+
+.spinner { width: 40px; height: 40px; border: 3px solid #1a2540; border-top-color: var(--accent); border-radius: 50%; animation: spin 1s linear infinite; margin: 0 auto 16px; }
+code { background: #0c1221; padding: 3px 8px; border-radius: 4px; font-size: 13px; color: #c5d0e6; font-family: 'JetBrains Mono', Consolas, monospace; }
+code.green { color: #22c55e; padding: 6px 12px; border-radius: 6px; font-size: 14px; display: inline-block; }
+
+@keyframes fadeUp { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: translateY(0); } }
+@keyframes spin { to { transform: rotate(360deg); } }
+@keyframes pulse { 0%,100% { opacity: .4; } 50% { opacity: 1; } }
+::-webkit-scrollbar { width: 6px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: #1a2540; border-radius: 3px; }
+</style>
+</head>
+<body>
+
+<!-- Header -->
+<div class="header">
+  <div class="header-icon">🔐</div>
+  <div>
+    <div class="header-title">Milestone Certificate Wizard</div>
+    <div class="header-sub">XProtect VMS 2025 R1</div>
+  </div>
+</div>
+
+<!-- Progress -->
+<div class="progress" id="progress"></div>
+
+<!-- Content -->
+<div class="content" id="content"></div>
+
+<!-- Footer -->
+<div class="footer">
+  <div class="footer-inner">
+    <button class="btn-secondary" id="btnBack" onclick="goBack()">◁ Tillbaka</button>
+    <button class="btn-primary" id="btnNext" onclick="goNext()">Nästa ▷</button>
+  </div>
+</div>
+
+<script>
+const STEPS = ["Välkommen","Servrar","Detaljer","Generera","Installationsguide"];
+const SERVER_TYPES = [
+  { id:"management", label:"Management Server", icon:"🏢", desc:"Huvudservern som hanterar hela VMS-systemet", prefix:"MgmtServer" },
+  { id:"recording", label:"Recording Server", icon:"📹", desc:"Lagrar och hanterar videoinspelningar", prefix:"RecServer" },
+  { id:"mobile", label:"Mobile Server", icon:"📱", desc:"Ger åtkomst via mobil och webbklient", prefix:"MobileServer" },
+  { id:"event", label:"Event Server", icon:"⚡", desc:"Hanterar händelser, larm och analys", prefix:"EventServer" },
+  { id:"failover", label:"Failover Server", icon:"🔄", desc:"Tar över vid driftstopp", prefix:"FailoverServer" },
+];
+
+let state = {
+  step: 0,
+  selectedServers: [],
+  servers: [],
+  orgName: "",
+  validityYears: 3,
+  generating: false,
+  generated: false,
+};
+
+let nextId = 1;
+function newId() { return nextId++; }
+
+function getType(id) { return SERVER_TYPES.find(t => t.id === id); }
+function certName(srv) { return (getType(srv.type)?.prefix || "Server") + "_" + srv.name; }
+
+function render() {
+  renderProgress();
+  renderContent();
+  renderFooter();
+}
+
+function renderProgress() {
+  const el = document.getElementById("progress");
+  el.innerHTML = STEPS.map((s, i) => `
+    <div class="progress-item">
+      <div class="progress-bar ${i <= state.step ? 'active' : ''}"></div>
+      <div class="progress-label ${i <= state.step ? 'active' : ''}">${s}</div>
+    </div>`).join("");
+}
+
+function renderFooter() {
+  const btnBack = document.getElementById("btnBack");
+  const btnNext = document.getElementById("btnNext");
+  btnBack.disabled = state.step === 0;
+  btnBack.style.opacity = state.step === 0 ? "0.3" : "1";
+
+  if (state.step === 4) {
+    btnNext.innerHTML = "🖨️ Skriv ut guiden";
+    btnNext.onclick = () => window.print();
+    btnNext.disabled = false;
+    btnNext.style.opacity = "1";
+  } else {
+    const can = canProceed();
+    btnNext.innerHTML = state.step === 3 ? "Visa installationsguide ▷" : "Nästa ▷";
+    btnNext.disabled = !can;
+    btnNext.style.opacity = can ? "1" : "0.4";
+    btnNext.onclick = goNext;
+  }
+}
+
+function canProceed() {
+  if (state.step === 1) return state.selectedServers.length > 0;
+  if (state.step === 2) return state.servers.every(s => s.name && s.password) && state.orgName;
+  if (state.step === 3) return state.generated;
+  return true;
+}
+
+function goBack() { if (state.step > 0) { state.step--; render(); } }
+function goNext() { if (canProceed() && state.step < 4) { state.step++; if (state.step === 2 && state.servers.length === 0) addServer(); render(); } }
+
+function toggleServer(id) {
+  const idx = state.selectedServers.indexOf(id);
+  if (idx >= 0) state.selectedServers.splice(idx, 1);
+  else state.selectedServers.push(id);
+  render();
+}
+
+function addServer() {
+  state.servers.push({ id: newId(), name:"", ip:"", extraDns:"", type: state.selectedServers[0] || "recording", password:"" });
+  render();
+}
+
+function removeServer(id) {
+  state.servers = state.servers.filter(s => s.id !== id);
+  render();
+}
+
+function updateField(id, field, value) {
+  const s = state.servers.find(s => s.id === id);
+  if (s) s[field] = value;
+  renderFooter();
+}
+
+function updateOrg(v) { state.orgName = v; renderFooter(); }
+function updateValidity(v) { state.validityYears = parseInt(v); }
+
+function guideStep(num, title, variant, body) {
+  return `<div class="guide-step gs-${variant}">
+    <div class="gs-header"><span class="gs-num">${num}</span><h4 class="gs-title">${title}</h4></div>
+    <div class="gs-body">${body}</div>
+  </div>`;
+}
+
+function codeBlock(title, code) {
+  const id = "cb_" + Math.random().toString(36).slice(2,8);
+  return `<div class="code-block">
+    <div class="code-header">
+      <span class="code-title">${title}</span>
+      <button class="code-copy" id="${id}" onclick="copyCode('${id}')">📋 Kopiera</button>
+    </div>
+    <pre class="code-pre">${escHtml(code)}</pre>
+  </div>`;
+}
+
+function copyCode(id) {
+  const pre = document.getElementById(id).parentElement.nextElementSibling;
+  navigator.clipboard.writeText(pre.textContent);
+  const btn = document.getElementById(id);
+  btn.textContent = "✓ Kopierat!";
+  btn.classList.add("copied");
+  setTimeout(() => { btn.textContent = "📋 Kopiera"; btn.classList.remove("copied"); }, 2000);
+}
+
+function escHtml(s) { return s.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;"); }
+
+function downloadScript() {
+  const blob = new Blob([generateFullScript()], { type: "text/plain;charset=utf-8" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url; a.download = "SkapaCertifikat.ps1";
+  document.body.appendChild(a); a.click();
+  document.body.removeChild(a); URL.revokeObjectURL(url);
+}
+
+function handleGenerate() {
+  state.generating = true;
+  render();
+  setTimeout(() => { state.generating = false; state.generated = true; render(); }, 2200);
+}
+
+// --- Script generation ---
+
+function generateCAScript() {
+  const org = state.orgName || "VMS";
+  return `# === STEG 1: Skapa CA-certifikat ===
+# Kör detta FÖRST, en enda gång, på en säker dator.
+
+$ca_certificate = New-SelfSignedCertificate \`
+  -CertStoreLocation cert:\\CurrentUser\\My \`
+  -DnsName '${org} Milestone Certificate Authority' \`
+  -KeyusageProperty All \`
+  -KeyUsage CertSign, CRLSign, DigitalSignature \`
+  -FriendlyName '${org} Milestone CA Certificate' \`
+  -NotAfter (Get-Date).AddYears(${state.validityYears}) \`
+  -TextExtension @("2.5.29.19={critical}{text}ca=TRUE")
+
+Set-Content -Path "$PSScriptRoot\\ca_thumbprint.txt" \`
+  -Value $ca_certificate.Thumbprint
+
+Export-Certificate \`
+  -Cert "Cert:\\CurrentUser\\My\\$($ca_certificate.Thumbprint)" \`
+  -FilePath "$PSScriptRoot\\smartclient-authority-public.cer"
+
+Write-Host "CA-certifikat skapat!" -ForegroundColor Green
+Write-Host "Filen smartclient-authority-public.cer finns i: $PSScriptRoot"`;
+}
+
+function generateServerScript(srv) {
+  const typeLabel = getType(srv.type)?.label || srv.type;
+  let dnsparts = ["DNS=" + srv.name];
+  if (srv.extraDns?.trim()) srv.extraDns.trim().split(/[\s,]+/).filter(Boolean).forEach(d => dnsparts.push("DNS=" + d));
+  if (srv.ip?.trim()) srv.ip.trim().split(/[\s,]+/).filter(Boolean).forEach(ip => dnsparts.push("IPAddress=" + ip));
+  const dnsString = dnsparts.join("&");
+  return `# === Servercertifikat: ${srv.name} (${typeLabel}) ===
+
+$ca_thumbprint = Get-Content -Path "$PSScriptRoot\\ca_thumbprint.txt"
+$ca_certificate = (Get-ChildItem -Path cert:\\CurrentUser\\My\\$ca_thumbprint)
+
+$dnsEntries = "2.5.29.17={text}${dnsString}"
+$serverAuth = '2.5.29.37={critical}{text}1.3.6.1.5.5.7.3.1'
+
+$certificate = New-SelfSignedCertificate \`
+  -CertStoreLocation Cert:\\CurrentUser\\My \`
+  -Subject "${srv.name}" \`
+  -Signer $ca_certificate \`
+  -FriendlyName '${state.orgName} Milestone SSL - ${srv.name}' \`
+  -NotAfter (Get-Date).AddYears(${state.validityYears}) \`
+  -TextExtension @($dnsEntries, $serverAuth)
+
+$password = ConvertTo-SecureString "${srv.password}" -AsPlainText -Force
+
+Export-PfxCertificate \`
+  -Cert "Cert:\\CurrentUser\\My\\$($certificate.Thumbprint)" \`
+  -FilePath "$PSScriptRoot\\${certName(srv)}.pfx" \`
+  -Password $password
+
+$certificate | Remove-Item
+
+Write-Host "Certifikat för ${srv.name} (${typeLabel}) skapat!" -ForegroundColor Green`;
+}
+
+function generateFullScript() {
+  let s = `# ============================================
+# Milestone XProtect VMS — Certifikatsverktyg
+# Organisation: ${state.orgName}
+# Genererat: ${new Date().toLocaleDateString("sv-SE")}
+# Giltighetstid: ${state.validityYears} år
+# ============================================
+# Kör detta skript som Administrator i PowerShell
+# på den dator där CA-certifikatet ska skapas.
+# ============================================
+
+`;
+  s += generateCAScript() + "\n\n";
+  state.servers.forEach(srv => { s += generateServerScript(srv) + "\n\n"; });
+  s += `Write-Host ""
+Write-Host "========================================" -ForegroundColor Cyan
+Write-Host " Alla certifikat har skapats!" -ForegroundColor Cyan
+Write-Host "========================================" -ForegroundColor Cyan
+Write-Host ""
+Write-Host "Skapade filer:"
+Write-Host "  - smartclient-authority-public.cer  (publikt CA-certifikat)"
+${state.servers.map(sv => `Write-Host "  - ${certName(sv)}.pfx  (${getType(sv.type)?.label})"`).join("\n")}
+Write-Host ""
+Write-Host "Följ installationsguiden för nästa steg."`;
+  return s;
+}
+
+// --- Render steps ---
+
+function renderContent() {
+  const el = document.getElementById("content");
+  el.style.animation = "none"; el.offsetHeight; el.style.animation = "fadeUp .4s ease-out";
+
+  if (state.step === 0) renderWelcome(el);
+  else if (state.step === 1) renderServers(el);
+  else if (state.step === 2) renderDetails(el);
+  else if (state.step === 3) renderGenerate(el);
+  else if (state.step === 4) renderGuide(el);
+}
+
+function renderWelcome(el) {
+  el.innerHTML = `
+    <h1 style="font-size:28px;font-weight:700;margin-bottom:8px;letter-spacing:-0.5px;line-height:1.2">Skapa certifikat för<br/>XProtect VMS</h1>
+    <p style="color:var(--text2);font-size:15px;line-height:1.7;margin-bottom:28px;max-width:520px">
+      Den här guiden hjälper dig skapa alla certifikat som behövs för säker kommunikation i ditt Milestone-system — steg för steg, utan tekniska förkunskaper.
+    </p>
+    <div class="card" style="margin-bottom:20px">
+      <h3 style="font-size:14px;font-weight:600;margin-bottom:14px;color:var(--accent)">Vad du behöver innan du börjar</h3>
+      <div style="display:flex;gap:10px;margin-bottom:10px;color:var(--text2);font-size:13.5px;align-items:flex-start"><span style="color:#22c55e;flex-shrink:0">✓</span>En Windows-dator (Win 10/Server 2016 eller nyare) för att skapa certifikaten</div>
+      <div style="display:flex;gap:10px;margin-bottom:10px;color:var(--text2);font-size:13.5px;align-items:flex-start"><span style="color:#22c55e;flex-shrink:0">✓</span>Namn och IP-adresser på alla servrar som ska ha certifikat</div>
+      <div style="display:flex;gap:10px;color:var(--text2);font-size:13.5px;align-items:flex-start"><span style="color:#22c55e;flex-shrink:0">✓</span>Administratörsbehörighet på datorn</div>
+    </div>
+    <div class="info-box">
+      <div style="font-size:13px;color:#f59e0b;font-weight:600;margin-bottom:6px">💡 Bra att veta</div>
+      <div style="font-size:13px;color:#c9a84c;line-height:1.6">
+        Tänk på certifikat som ett <strong>ID-kort för datorer</strong>. Precis som du visar legitimation för att bevisa vem du är, använder servrar certifikat för att bevisa sin identitet och kryptera kommunikationen.
+      </div>
+    </div>`;
+}
+
+function renderServers(el) {
+  el.innerHTML = `
+    <h2 style="font-size:22px;font-weight:700;margin-bottom:6px;letter-spacing:-0.3px">Vilka servrar har du?</h2>
+    <p style="color:var(--text2);font-size:14px;margin-bottom:24px">Välj alla servertyper som ingår i din installation.</p>
+    <div style="display:flex;flex-direction:column;gap:10px">
+      ${SERVER_TYPES.map(t => {
+        const sel = state.selectedServers.includes(t.id);
+        return `<button class="server-type-btn ${sel ? 'selected' : ''}" onclick="toggleServer('${t.id}')">
+          <span class="st-icon">${t.icon}</span>
+          <div style="flex:1"><div class="st-label">${t.label}</div><div class="st-desc">${t.desc}</div></div>
+          <div class="st-check">${sel ? '<svg width="14" height="14" viewBox="0 0 20 20" fill="none"><path d="M5 10l3.5 3.5L15 7" stroke="#fff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg>' : ''}</div>
+        </button>`;
+      }).join("")}
+    </div>`;
+}
+
+function renderDetails(el) {
+  const validityOpts = [1,2,3,4,5,6,7,8,9,10].map(y => `<option value="${y}" ${state.validityYears===y?'selected':''}>${y} år</option>`).join("");
+  const typeOpts = state.selectedServers.map(sid => {
+    const t = getType(sid);
+    return `<option value="${sid}">${t.label}</option>`;
+  }).join("");
+
+  let serversHtml = state.servers.map((srv, idx) => `
+    <div class="card" style="margin-bottom:12px;position:relative">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px">
+        <span style="font-size:13px;font-weight:600;color:var(--accent)">Server ${idx+1}</span>
+        ${state.servers.length > 1 ? `<button class="remove-btn" onclick="removeServer(${srv.id})">Ta bort</button>` : ''}
+      </div>
+      <div style="margin-bottom:12px">
+        <label class="label">DATORNAMN (FQDN) <span class="tooltip" title="Högerklicka 'Den här datorn' → Egenskaper → Se 'Fullständigt datornamn'">?</span></label>
+        <input value="${escHtml(srv.name)}" oninput="updateField(${srv.id},'name',this.value)" placeholder="server01.domän.local">
+      </div>
+      <div class="grid2" style="margin-bottom:12px">
+        <div>
+          <label class="label">EXTRA DNS-NAMN <span class="optional">(valfritt)</span> <span class="tooltip" title="T.ex. externt namn eller alias, separera med mellanslag">?</span></label>
+          <input value="${escHtml(srv.extraDns)}" oninput="updateField(${srv.id},'extraDns',this.value)" placeholder="server01.extern.se">
+        </div>
+        <div>
+          <label class="label">IP-ADRESS <span class="optional">(valfritt)</span> <span class="tooltip" title="Kör 'ipconfig' i kommandotolken för att hitta IP">?</span></label>
+          <input value="${escHtml(srv.ip)}" oninput="updateField(${srv.id},'ip',this.value)" placeholder="192.168.1.100">
+        </div>
+      </div>
+      <div class="grid2">
+        <div>
+          <label class="label">SERVERTYP</label>
+          <select onchange="updateField(${srv.id},'type',this.value)">
+            ${state.selectedServers.map(sid => {
+              const t = getType(sid);
+              return `<option value="${sid}" ${srv.type===sid?'selected':''}>${t.label}</option>`;
+            }).join("")}
+          </select>
+        </div>
+        <div>
+          <label class="label">CERTIFIKATLÖSENORD <span class="tooltip" title="Välj ett starkt lösenord. Du behöver det vid import.">?</span></label>
+          <input type="password" value="${escHtml(srv.password)}" oninput="updateField(${srv.id},'password',this.value)" placeholder="••••••••">
+        </div>
+      </div>
+    </div>`).join("");
+
+  el.innerHTML = `
+    <h2 style="font-size:22px;font-weight:700;margin-bottom:6px;letter-spacing:-0.3px">Serveruppgifter</h2>
+    <p style="color:var(--text2);font-size:14px;margin-bottom:20px">Fyll i uppgifterna för varje server som behöver ett certifikat.</p>
+    <div class="card" style="margin-bottom:20px">
+      <div class="grid2">
+        <div>
+          <label class="label label-big">ORGANISATIONSNAMN <span class="tooltip" title="Används som identifierare i certifikaten, t.ex. företagsnamn">?</span></label>
+          <input value="${escHtml(state.orgName)}" oninput="updateOrg(this.value)" placeholder="T.ex. Företaget AB">
+        </div>
+        <div>
+          <label class="label label-big">GILTIGHETSTID <span class="tooltip" title="Hur länge certifikaten ska vara giltiga.">?</span></label>
+          <select onchange="updateValidity(this.value)">${validityOpts}</select>
+        </div>
+      </div>
+    </div>
+    ${serversHtml}
+    <button class="add-btn" onclick="addServer()">+ Lägg till server</button>`;
+}
+
+function renderGenerate(el) {
+  if (!state.generated && !state.generating) {
+    const summary = state.servers.map(s =>
+      `<div style="display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--border);font-size:13px">
+        <span style="color:var(--text2)">${escHtml(s.name)}</span>
+        <span style="color:var(--accent);font-size:12px;font-weight:500">${getType(s.type)?.label}</span>
+      </div>`).join("");
+    el.innerHTML = `
+      <div style="text-align:center;padding-top:40px">
+        <h2 style="font-size:22px;font-weight:700;margin-bottom:8px">Redo att generera</h2>
+        <p style="color:var(--text2);font-size:14px;max-width:420px;margin:0 auto 32px">
+          Vi skapar nu ett komplett PowerShell-skript med ${state.servers.length} servercertifikat för <strong style="color:var(--text1)">${escHtml(state.orgName)}</strong>, giltiga i <strong style="color:var(--text1)">${state.validityYears} år</strong>.
+        </p>
+        <div class="card" style="text-align:left;max-width:400px;margin:0 auto 28px">
+          <div style="font-size:12px;color:var(--text2);font-weight:600;margin-bottom:12px;text-transform:uppercase;letter-spacing:0.5px">Sammanfattning</div>
+          ${summary}
+        </div>
+        <button class="btn-primary" style="margin:0 auto;font-size:15px;padding:14px 36px" onclick="handleGenerate()">⚡ Generera certifikatskript</button>
+      </div>`;
+  } else if (state.generating) {
+    el.innerHTML = `
+      <div style="text-align:center;padding-top:80px">
+        <div class="spinner"></div>
+        <div style="color:var(--text2);font-size:14px;animation:pulse 1.5s ease-in-out infinite">Genererar skript...</div>
+      </div>`;
+  } else {
+    const fileList = state.servers.map(s => `• <strong>${escHtml(certName(s))}.pfx</strong> — ${getType(s.type)?.label}`).join("<br>");
+    el.innerHTML = `
+      <div style="display:flex;align-items:center;gap:10px;margin-bottom:20px">
+        <span style="width:32px;height:32px;border-radius:50%;background:#22c55e20;color:#22c55e;display:flex;align-items:center;justify-content:center;font-size:18px">✓</span>
+        <h2 style="font-size:22px;font-weight:700;margin:0">Skript genererat!</h2>
+      </div>
+      <button class="btn-download" onclick="downloadScript()">⬇️ Ladda ner SkapaCertifikat.ps1</button>
+      <h3 style="font-size:15px;font-weight:700;margin-bottom:14px;color:var(--accent)">Så här kör du skriptet</h3>
+      ${guideStep(1, "Flytta filen till en egen mapp", "blue", `Skapa en mapp, t.ex. <strong>C:\\Certifikat</strong>, och flytta den nedladdade filen dit. Certifikaten kommer skapas i samma mapp.`)}
+      ${guideStep(2, "Öppna PowerShell som administratör", "blue", `Öppna mappen <strong>C:\\Certifikat</strong> i Utforskaren → skriv <strong>powershell</strong> i adressfältet och tryck Enter.<br><br><em>Alternativt:</em> Högerklicka på Start-knappen → välj <strong>"Windows PowerShell (Admin)"</strong> och navigera till mappen med:<br><code>cd C:\\Certifikat</code>`)}
+      ${guideStep(3, "Kör skriptet", "green", `Skriv följande och tryck <strong>Enter</strong>:<br><br><code class="green">.\\SkapaCertifikat.ps1</code><div class="warning-box">⚠️ Om du får ett felmeddelande om "execution policy", kör först:<br><code style="color:#fbbf24">Set-ExecutionPolicy RemoteSigned</code> — tryck Enter — svara <strong>A</strong> (Yes to All).<br>Kör sedan <code style="color:#fbbf24">.\\SkapaCertifikat.ps1</code> igen.</div>`)}
+      ${guideStep(4, "Kontrollera resultatet", "green", `När skriptet är klart ska följande filer finnas i mappen:<br>• <strong>smartclient-authority-public.cer</strong> — publikt CA-certifikat<br>${fileList}`)}
+      <div style="margin-top:8px;margin-bottom:20px"></div>
+      ${codeBlock("SkapaCertifikat.ps1", generateFullScript())}`;
+  }
+}
+
+function renderGuide(el) {
+  const fileList = state.servers.map(s =>
+    `<strong style="color:var(--text1)">${escHtml(certName(s))}.pfx</strong> — ${getType(s.type)?.label} (${escHtml(s.name)})<br>`).join("");
+
+  const serverSections = state.servers.map(srv => {
+    const cn = certName(srv);
+    const tl = getType(srv.type)?.label;
+    return `
+      <div style="margin-bottom:20px">
+        <div class="server-badge">${escHtml(srv.name)} (${tl})</div>
+        ${guideStep(1, `Kopiera ${escHtml(cn)}.pfx till servern`, "blue", `Flytta filen <strong>${escHtml(cn)}.pfx</strong> till datorn som kör ${tl}-tjänsten.`)}
+        ${guideStep(2, "Importera certifikatet", "blue", `Sök efter <strong>"Hantera datorcertifikat"</strong> i Windows startmeny → öppna → klicka på <strong>Personligt</strong> → högerklicka <strong>Certifikat</strong> → <em>Alla uppgifter</em> → <strong>Importera</strong>.<br><br>Bläddra till <strong>${escHtml(cn)}.pfx</strong>, ange lösenordet du valde, och placera i arkivet <strong>"Personligt"</strong>.`)}
+        ${guideStep(3, "Ge behörighet till tjänstkontot", "blue", `I certifikathanteraren: högerklicka det importerade certifikatet → <em>Alla uppgifter</em> → <strong>Hantera privata nycklar</strong>.<br><br>Lägg till <strong>NETWORK SERVICE</strong> (eller det konto som kör XProtect-tjänsten) med <strong>Läs</strong>-behörighet.`)}
+      </div>`;
+  }).join("");
+
+  let encList = "";
+  if (state.selectedServers.includes("management")) encList += "<li><strong>Server certificate</strong> — för Management Server</li>";
+  if (state.selectedServers.includes("recording")) encList += "<li><strong>Streaming media certificate</strong> — för Recording Server</li>";
+  if (state.selectedServers.includes("mobile")) encList += "<li><strong>Mobile streaming media certificate</strong> — för Mobile Server</li>";
+  if (state.selectedServers.includes("event")) encList += "<li><strong>Event server and add-ons</strong> — för Event Server</li>";
+
+  const expiryDate = new Date(Date.now() + state.validityYears * 365.25 * 24 * 60 * 60 * 1000).toLocaleDateString("sv-SE");
+
+  el.innerHTML = `
+    <h2 style="font-size:22px;font-weight:700;margin-bottom:6px;letter-spacing:-0.3px">Installationsguide</h2>
+    <p style="color:var(--text2);font-size:14px;margin-bottom:24px">Följ dessa steg efter att du kört PowerShell-skriptet.</p>
+
+    <div class="file-box">
+      <span style="font-size:20px;flex-shrink:0">📂</span>
+      <div>
+        Efter att skriptet körts hittar du dessa filer i samma mapp:<br>
+        <strong style="color:var(--text1)">smartclient-authority-public.cer</strong> — det publika CA-certifikatet<br>
+        ${fileList}
+      </div>
+    </div>
+
+    <h3 class="section-title" style="color:#f59e0b">Del A — Installera CA-certifikatet på klientdatorer</h3>
+    ${guideStep(1, "Kopiera CA-certifikatet", "amber", `Kopiera filen <strong>smartclient-authority-public.cer</strong> till varje dator som kör en XProtect-klient (Smart Client, Management Client, osv).`)}
+    ${guideStep(2, "Installera certifikatet", "amber", `<strong>Dubbelklicka</strong> på filen → välj <em>"Installera certifikat"</em> → välj <strong>"Lokal dator"</strong> → klicka Nästa → välj <em>"Placera alla certifikat i följande arkiv"</em> → Bläddra → välj <strong>"Betrodda rotcertifikatutfärdare"</strong> → Slutför.<div class="warning-box">⚠️ Om du får en säkerhetsvarning — klicka "Ja" för att fortsätta.</div>`)}
+    ${guideStep(3, "Upprepa", "amber", `Gör samma sak på <strong>alla</strong> datorer som ska kommunicera med servrarna: Smart Client-datorer, Management Client, och eventuella andra servrar i systemet.`)}
+
+    <h3 class="section-title" style="color:var(--accent);margin-top:28px">Del B — Installera servercertifikat</h3>
+    ${serverSections}
+
+    <h3 class="section-title" style="color:#22c55e;margin-top:28px">Del C — Aktivera kryptering</h3>
+    ${guideStep(1, "Öppna Server Configurator", "green", `På varje server: öppna <strong>Server Configurator</strong> via Windows startmeny eller genom att högerklicka serverhanteraren i aktivitetsfältet.`)}
+    ${guideStep(2, "Slå på kryptering", "green", `Under rätt sektion (beroende på servertyp):<ul style="margin:8px 0 0 0;padding-left:18px">${encList}</ul><div style="margin-top:8px">Slå på <strong>Encryption</strong> → klicka <strong>"Select certificate"</strong> → välj certifikatet du importerade → klicka <strong>Apply</strong>.</div>`)}
+    ${guideStep(3, "Viktigt: Ordning", "green", `Aktivera <strong>Management Server</strong> först — sedan alla Recording Servers. Om du aktiverar kryptering på Management Server <strong>måste</strong> du aktivera det på alla Recording Servers också.<div class="success-box">✅ Tjänsten startas om automatiskt. Under omstarten kan du inte spela in eller visa live-video.</div>`)}
+
+    <div class="card" style="margin-top:28px">
+      <h4 style="font-size:14px;font-weight:700;margin-bottom:10px;color:#f59e0b">⏰ Kom ihåg: Certifikaten löper ut om ${state.validityYears} år</h4>
+      <p style="font-size:13px;color:var(--text2);line-height:1.7;margin:0">
+        Dina certifikat är giltiga till ca <strong style="color:var(--text1)">${expiryDate}</strong>. Du får <strong>ingen</strong> automatisk varning. Planera in en påminnelse i god tid innan de löper ut. Följ då samma process igen med detta verktyg.
+      </p>
+    </div>`;
+}
+
+// Init
+render();
+</script>
+</body>
+</html>
 
